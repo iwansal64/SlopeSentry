@@ -33,6 +33,6 @@
 // Fixed UTC+7 so the device emits RFC 3339 without a zone database.
 #define TZ_OFFSET_S 25200
 
-#define BACKEND_HOST "192.168.1.10"
-#define BACKEND_PORT 8080
-#define BACKEND_PATH "/telemetry"
+// Full URL. https uses the pinned CA in backend_ca.h; plain http is accepted
+// only for a LAN bench (no TLS, token in the clear).
+#define BACKEND_URL "https://api.slopeguard.my.id/telemetry"

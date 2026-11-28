@@ -7,6 +7,7 @@
 
 #include <cstdio>
 
+#include "backend_ca.h"
 #include "config.h"
 
 #if __has_include("secrets.h")
@@ -80,8 +81,9 @@ void net::flush() {
   while (count > 0) {
     const std::string& body = queue[head];
     HTTPClient http;
-    const String url = String("http://") + BACKEND_HOST + ":" + String(BACKEND_PORT) + BACKEND_PATH;
-    if (!http.begin(url)) return;
+    const String url = BACKEND_URL;
+    const bool tls = url.startsWith("https://");
+    if (!(tls ? http.begin(url, BACKEND_CA_CERT) : http.begin(url))) return;
     http.setTimeout(HTTP_TIMEOUT_MS);
     http.addHeader("Content-Type", "application/json");
     http.addHeader("Authorization", String("Bearer ") + SENTRY_TOKEN);
