@@ -10,6 +10,7 @@
 #endif
 
 #define SAMPLE_INTERVAL_MS 10000
+#define HTTP_TIMEOUT_MS 5000
 
 // ESP32 DevKit v1. Battery and soil use ADC1 (GPIO32-39) so Wi-Fi keeps them.
 #define PIN_I2C_SDA 21
