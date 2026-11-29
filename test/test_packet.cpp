@@ -38,7 +38,7 @@ int main() {
   assert(telemetry::validate(s).empty());
   const std::string json = telemetry::build(s);
   assert(!json.empty());
-  assert(json.find("\"schema_version\":1") != std::string::npos);
+  assert(json.find("\"schema_version\":2") != std::string::npos);
   assert(json.find("\"tilt_pitch_deg\":0.000") != std::string::npos);
 
   telemetry::Sample offset = base();
@@ -67,6 +67,12 @@ int main() {
   telemetry::Sample badId = base();
   badId.nodeId = "lowercase";
   assert(telemetry::build(badId).empty());
+
+  telemetry::Sample refRole = base();
+  refRole.nodeRole = "reference";
+  const auto errors = telemetry::validate(refRole);
+  assert(errors.size() == 1 && errors[0] == "bad:node_role");
+  assert(telemetry::build(refRole).empty());
 
   telemetry::Sample fault = base();
   fault.sensorsOk = false;

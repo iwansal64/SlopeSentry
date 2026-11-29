@@ -9,7 +9,7 @@
 
 namespace {
 
-constexpr int kSchemaVersion = 1;
+constexpr int kSchemaVersion = 2;
 
 bool idOk(const char* s) {
   if (!s) return false;
@@ -41,7 +41,7 @@ bool versionOk(const char* s) {
 }
 
 bool roleOk(const char* s) {
-  return s && (std::string(s) == "movement" || std::string(s) == "reference");
+  return s && std::string(s) == "movement";
 }
 
 bool inRange(float v, float lo, float hi) { return std::isfinite(v) && v >= lo && v <= hi; }

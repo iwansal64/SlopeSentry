@@ -5,9 +5,6 @@
 #ifndef SENTRY_NODE_ID
 #define SENTRY_NODE_ID "IMU-MOVE-01"
 #endif
-#ifndef SENTRY_ROLE
-#define SENTRY_ROLE "movement"
-#endif
 
 #define SAMPLE_INTERVAL_MS 10000
 #define HTTP_TIMEOUT_MS 5000

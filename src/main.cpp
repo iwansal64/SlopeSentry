@@ -1,8 +1,6 @@
 #include <Arduino.h>
 #include <Preferences.h>
 
-#include <cstring>
-
 #include "calibration.h"
 #include "config.h"
 #include "net.h"
@@ -33,8 +31,6 @@ void bumpSeq() {
   ++seq;
   if (seq % SEQ_SAVE_EVERY == 0) prefs.putUInt("seq", seq);
 }
-
-bool hasEnv() { return std::strcmp(SENTRY_ROLE, "movement") == 0; }
 
 void applyFallback(bool ok, const sentry::Tilt& tilt) {
   const bool alarm =
@@ -75,7 +71,7 @@ void handleSerial() {
     Serial.printf(
         "{\"node_id\":\"%s\",\"role\":\"%s\",\"cal\":\"%s\",\"seq\":%u,\"online\":%d,"
         "\"rssi\":%d,\"queued\":%u}\n",
-        SENTRY_NODE_ID, SENTRY_ROLE, calibration::version(), static_cast<unsigned>(seq),
+        SENTRY_NODE_ID, "movement", calibration::version(), static_cast<unsigned>(seq),
         net::online(), static_cast<int>(net::rssi()), static_cast<unsigned>(net::pending()));
   } else if (!line.isEmpty()) {
     Serial.println("{\"cmd\":\"cal|info\"}");
@@ -93,27 +89,25 @@ void sample() {
   const sentry::Tilt rel = sentry::relativeTilt(abs, calibration::baseline());
   applyFallback(ok, rel);
 
-  const bool env = hasEnv();
-  const uint32_t tips = env ? sensors::takeRainTips() : 0;
+  const uint32_t tips = sensors::takeRainTips();
 
   telemetry::Sample s{};
   s.siteId = SENTRY_SITE_ID;
   s.nodeId = SENTRY_NODE_ID;
-  s.nodeRole = SENTRY_ROLE;
+  s.nodeRole = "movement";
   s.seq = seq;
   s.epoch = net::epoch();
   s.accel = lastGoodAccel;
   s.baseline = calibration::baseline();
   s.gyro = gyro;
   s.hasGyro = read;
-  s.hasRain = env;
+  s.hasRain = true;
   // Saturation, not invention: >50 mm per 10 s is outside the gauge and the contract.
   s.rainMm = std::fmin(50.0f, tips * RAIN_MM_PER_TIP);
-  s.hasSoil = env;
-  s.soilRaw = env ? sensors::readSoilRaw() : 0;
-  s.soilPct = env ? std::fmax(0.0f, std::fmin(100.0f, 100.0f * (SOIL_RAW_DRY - s.soilRaw) /
-                                                              (SOIL_RAW_DRY - SOIL_RAW_WET)))
-                  : 0.0f;
+  s.hasSoil = true;
+  s.soilRaw = sensors::readSoilRaw();
+  s.soilPct = std::fmax(0.0f, std::fmin(100.0f, 100.0f * (SOIL_RAW_DRY - s.soilRaw) /
+                                                       (SOIL_RAW_DRY - SOIL_RAW_WET)));
   s.batteryV = sensors::readBatteryV();
   s.signalDbm = net::rssi();
   s.firmware = "0.1.0";
@@ -142,7 +136,7 @@ void setup() {
   if (!sensors::begin()) Serial.println("{\"error\":\"imu_absent\"}");
   net::begin();
   Serial.printf("{\"node_id\":\"%s\",\"role\":\"%s\",\"cal\":\"%s\",\"sample_ms\":%d}\n",
-                SENTRY_NODE_ID, SENTRY_ROLE, calibration::version(), SAMPLE_INTERVAL_MS);
+                SENTRY_NODE_ID, "movement", calibration::version(), SAMPLE_INTERVAL_MS);
 }
 
 void loop() {

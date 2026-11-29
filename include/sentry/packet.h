@@ -5,14 +5,14 @@
 
 #include "sentry/tilt.h"
 
-// One telemetry packet, schema_version 1. Authoritative contract:
+// One telemetry packet, schema_version 2. Authoritative contract:
 // ../SlopeGuard/docs/system_contract.md (rust/slopeguard/src/contract.rs).
 namespace telemetry {
 
 struct Sample {
   const char* siteId;
   const char* nodeId;
-  const char* nodeRole;  // "movement" | "reference"
+  const char* nodeRole;  // "movement" only
   uint32_t seq;
   int64_t epoch;  // UTC seconds; rfc3339() applies the site offset
   sentry::Vec3 accel;
