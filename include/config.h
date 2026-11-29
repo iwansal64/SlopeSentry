@@ -33,3 +33,11 @@
 // Full URL. https uses the pinned CA in backend_ca.h; plain http is accepted
 // only for a LAN bench (no TLS, token in the clear).
 #define BACKEND_URL "https://api.slopeguard.my.id/telemetry"
+
+// Bench self-test. Define exactly one: the firmware boots into a serial-only
+// test loop for that sensor (no Wi-Fi, no telemetry). Leave all commented for
+// normal operation.
+// #define TEST_IMU      // stream accel (g) + gyro (dps) + gravity check
+// #define TEST_RAIN     // stream rain-gauge tips + mm since last print
+// #define TEST_SOIL     // stream soil ADC raw + calibrated moisture %
+// #define TEST_BATTERY  // stream battery voltage (divider applied)

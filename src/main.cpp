@@ -8,6 +8,10 @@
 #include "sentry/packet.h"
 #include "sentry/tilt.h"
 
+#if (defined(TEST_IMU) + defined(TEST_RAIN) + defined(TEST_SOIL) + defined(TEST_BATTERY)) > 1
+#error "Define at most one TEST_<SENSOR> in config.h"
+#endif
+
 namespace {
 
 constexpr float ALARM_TILT_DEG = 5.0f;
@@ -126,7 +130,60 @@ void sample() {
                 static_cast<unsigned>(s.seq));
 }
 
+#if defined(TEST_IMU) || defined(TEST_RAIN) || defined(TEST_SOIL) || defined(TEST_BATTERY)
+
+void printTest() {
+#if defined(TEST_IMU)
+  sentry::Vec3 a{}, g{};
+  const bool ok = sensors::readImu(a, g);
+  Serial.printf(
+      "{\"test\":\"imu\",\"ok\":%d,\"ax\":%.3f,\"ay\":%.3f,\"az\":%.3f,\"gx\":%.2f,"
+      "\"gy\":%.2f,\"gz\":%.2f,\"gravity_ok\":%d}\n",
+      ok, a.x, a.y, a.z, g.x, g.y, g.z, ok && sentry::gravityOk(a));
+#elif defined(TEST_RAIN)
+  const uint32_t tips = sensors::takeRainTips();
+  Serial.printf("{\"test\":\"rain\",\"tips\":%u,\"mm\":%.3f}\n", static_cast<unsigned>(tips),
+                tips * RAIN_MM_PER_TIP);
+#elif defined(TEST_SOIL)
+  const int raw = sensors::readSoilRaw();
+  const float pct =
+      100.0f * (SOIL_RAW_DRY - raw) / static_cast<float>(SOIL_RAW_DRY - SOIL_RAW_WET);
+  Serial.printf("{\"test\":\"soil\",\"raw\":%d,\"pct\":%.1f}\n", raw,
+                std::fmax(0.0f, std::fmin(100.0f, pct)));
+#elif defined(TEST_BATTERY)
+  Serial.printf("{\"test\":\"battery\",\"v\":%.2f}\n", sensors::readBatteryV());
+#endif
+}
+
+#endif  // TEST_*
+
 }  // namespace
+
+#if defined(TEST_IMU) || defined(TEST_RAIN) || defined(TEST_SOIL) || defined(TEST_BATTERY)
+
+void setup() {
+  Serial.begin(115200);
+  delay(200);
+  sensors::begin();
+  Serial.printf("{\"mode\":\"test\",\"sensor\":\"%s\",\"interval_ms\":1000}\n",
+#if defined(TEST_IMU)
+                "imu"
+#elif defined(TEST_RAIN)
+                "rain"
+#elif defined(TEST_SOIL)
+                "soil"
+#else
+                "battery"
+#endif
+  );
+}
+
+void loop() {
+  printTest();
+  delay(1000);
+}
+
+#else
 
 void setup() {
   Serial.begin(115200);
@@ -135,8 +192,8 @@ void setup() {
   beginSeq();
   if (!sensors::begin()) Serial.println("{\"error\":\"imu_absent\"}");
   net::begin();
-  Serial.printf("{\"node_id\":\"%s\",\"role\":\"%s\",\"cal\":\"%s\",\"sample_ms\":%d}\n",
-                SENTRY_NODE_ID, "movement", calibration::version(), SAMPLE_INTERVAL_MS);
+  Serial.printf("{\"node_id\":\"%s\",\"role\":\"movement\",\"cal\":\"%s\",\"sample_ms\":%d}\n",
+                SENTRY_NODE_ID, calibration::version(), SAMPLE_INTERVAL_MS);
 }
 
 void loop() {
@@ -150,3 +207,5 @@ void loop() {
     sample();
   }
 }
+
+#endif  // TEST_*
